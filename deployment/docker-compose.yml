@@ -1,0 +1,49 @@
+# Local / single-host deployment of backend + frontend.
+#   cd deployment && docker compose up --build
+# Then ingest the sample documents (after scripts/download_sample_documents.py):
+#   curl -X POST "http://localhost:8000/api/documents/ingest?from_directory=true"
+name: ai-healthcare-agent
+
+services:
+  backend:
+    build:
+      context: ../backend
+    env_file:
+      - path: ../.env
+        required: false
+    environment:
+      CHROMA_PERSIST_DIR: /data/chroma
+      DOCUMENTS_DIR: /data/medical_documents
+      CORS_ORIGINS: http://localhost:3000
+      MAX_CONCURRENT_REQUESTS: "4"
+    ports:
+      - "8000:8000"
+    volumes:
+      - chroma_data:/data/chroma                              # persistent vector store
+      - ../data/medical_documents:/data/medical_documents:ro  # source PDFs (read-only)
+    deploy:
+      resources:
+        limits:
+          cpus: "2"
+          memory: 2g
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ../frontend
+      args:
+        NEXT_PUBLIC_API_BASE_URL: http://localhost:8000
+    ports:
+      - "3000:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: "1"
+          memory: 512m
+    restart: unless-stopped
+
+volumes:
+  chroma_data:

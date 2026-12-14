@@ -1,0 +1,15 @@
+flowchart TB
+    U([User]) --> FE["Next.js + React UI<br/>(Vercel)"]
+    U -.-> ST["Streamlit dev UI<br/>(optional)"]
+    FE -- "HTTPS JSON / NDJSON stream" --> API["FastAPI backend (Docker host)"]
+    ST --> API
+    API --> G["LangGraph workflow · 6 agents"]
+    API --> ING["Ingestion pipeline<br/>PyPDF → chunks → embeddings"]
+    API --> MON["psutil monitor<br/>CPU · RAM · latency"]
+    G --> SAFE["Deterministic safety rules<br/>emergency · guardrails"]
+    G --> LLM{{"LLM client<br/>Gemini / OpenAI-compatible / none"}}
+    G --> KB["Knowledge search tool"]
+    KB --> EMB["Sentence-Transformers<br/>all-MiniLM-L6-v2 (cached)"]
+    KB --> DB[("ChromaDB<br/>persistent volume")]
+    ING --> EMB
+    ING --> DB

@@ -1,0 +1,26 @@
+{
+  "note": "Sample public-domain U.S. Government publications used for demonstration. PDFs are NOT bundled in the ZIP; run scripts/download_sample_documents.py. Check the publisher's website for the latest editions before relying on any content.",
+  "documents": [
+    {
+      "filename": "nhlbi_dash_eating_plan.pdf",
+      "title": "Your Guide to Lowering Your Blood Pressure with DASH",
+      "publisher": "National Heart, Lung, and Blood Institute (NIH)",
+      "url": "https://www.nhlbi.nih.gov/files/docs/public/heart/new_dash.pdf",
+      "license": "U.S. Government work (public domain)"
+    },
+    {
+      "filename": "cdc_national_diabetes_fact_sheet_2011.pdf",
+      "title": "National Diabetes Fact Sheet, 2011",
+      "publisher": "Centers for Disease Control and Prevention (CDC)",
+      "url": "https://stacks.cdc.gov/view/cdc/13329/cdc_13329_DS1.pdf",
+      "license": "U.S. Government work (public domain)"
+    },
+    {
+      "filename": "cdc_treating_influenza.pdf",
+      "title": "Treating Influenza (Flu)",
+      "publisher": "Centers for Disease Control and Prevention (CDC)",
+      "url": "https://stacks.cdc.gov/view/cdc/13694/cdc_13694_DS1.pdf",
+      "license": "U.S. Government work (public domain)"
+    }
+  ]
+}

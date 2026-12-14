@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AI Healthcare Assistant – Multi-Agent System · Project Documentation</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm 18mm 15mm; }
+  :root { --ink:#1e293b; --muted:#64748b; --brand:#0f766e; --line:#e2e8f0; --soft:#f1f5f9; }
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: var(--ink); font-size: 10.2pt; line-height: 1.45; margin: 0; }
+  h1 { font-size: 24pt; margin: 0 0 4mm; color: var(--brand); }
+  h2 { font-size: 15pt; color: var(--brand); border-bottom: 2px solid var(--brand); padding-bottom: 1.5mm; margin: 0 0 3mm; break-before: page; }
+  h3 { font-size: 11.5pt; margin: 5mm 0 2mm; }
+  p { margin: 1.5mm 0; }
+  ul, ol { margin: 1mm 0 2mm; padding-left: 6mm; }
+  li { margin: 0.6mm 0; }
+  table { width: 100%; border-collapse: collapse; margin: 2mm 0 3mm; font-size: 9.2pt; break-inside: auto; }
+  th, td { border: 1px solid var(--line); padding: 1.4mm 2mm; text-align: left; vertical-align: top; }
+  th { background: var(--soft); font-weight: 600; }
+  tr { break-inside: avoid; }
+  code { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 8.8pt; background: var(--soft); padding: 0 1mm; border-radius: 2px; }
+  pre { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 8.4pt; background: #0f172a; color: #e2e8f0; padding: 3mm; border-radius: 2mm; white-space: pre-wrap; break-inside: avoid; margin: 2mm 0 3mm; }
+  pre code { background: none; padding: 0; color: inherit; }
+  .figure { border: 1px solid var(--line); border-radius: 2mm; padding: 3mm; margin: 3mm 0; break-inside: avoid; text-align: center; }
+  .figure pre.mermaid { background: none; color: inherit; padding: 0; margin: 0; font-family: inherit; white-space: normal; }
+  .figure .mermaid svg { max-width: 100% !important; height: auto; max-height: 225mm; }
+  .caption { font-size: 8.8pt; color: var(--muted); margin-top: 2mm; }
+  .note { border-left: 3px solid #f59e0b; background: #fffbeb; padding: 2mm 3mm; margin: 2mm 0; font-size: 9.4pt; }
+  .ok { border-left: 3px solid var(--brand); background: #f0fdfa; padding: 2mm 3mm; margin: 2mm 0; font-size: 9.4pt; }
+  .cover { height: 250mm; display: flex; flex-direction: column; justify-content: center; }
+  .cover .sub { font-size: 13pt; color: var(--muted); }
+  .cover .meta { margin-top: 12mm; font-size: 10pt; }
+  .toc { columns: 2; font-size: 10pt; }
+  .toc li { break-inside: avoid; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <h1>AI Healthcare Assistant<br>Multi-Agent System</h1>
+  <div class="sub">Project documentation · architecture, implementation, testing and deployment</div>
+  <div class="meta">
+    <p><b>Version:</b> 1.0.0 &nbsp;·&nbsp; <b>Date:</b> {{DATE}}</p>
+    <p><b>Stack:</b> Python 3.11 · LangGraph · LangChain · Gemini API · Sentence-Transformers · ChromaDB · FastAPI · Next.js · Tailwind CSS · Docker · Vercel</p>
+    <p class="note"><b>Scope statement.</b> Healthcare <i>information</i> and education only. The system does not diagnose, prescribe or recommend doses and is not a substitute for a qualified professional. Emergency contact used in the product: <b>112 (India)</b>.</p>
+  </div>
+  <h3>Contents</h3>
+  <ol class="toc">
+    <li>Project overview</li><li>Objectives and scope</li><li>Technology stack</li><li>High-level architecture</li>
+    <li>Multi-agent architecture</li><li>Responsibilities of each agent</li><li>Complete workflow</li><li>RAG architecture</li>
+    <li>Data ingestion workflow</li><li>CPU and RAM optimization</li><li>Project folder structure</li><li>Installation and setup</li>
+    <li>API endpoints</li><li>Testing and evaluation</li><li>Docker architecture</li><li>Deployment architecture</li>
+    <li>Environment configuration</li><li>Known limitations</li><li>Future improvements</li>
+  </ol>
+</section>
+
+<h2>1. Project overview</h2>
+<ul>
+  <li>A chat assistant that answers general health questions <b>only from trusted documents</b> (CDC / NIH public-domain PDFs in the sample set) and shows the sources it used.</li>
+  <li>Six specialised components coordinated by a <b>LangGraph</b> state machine: Supervisor, Triage &amp; Safety, Medical Research, Knowledge Retrieval, Medical Analysis, Response Validation.</li>
+  <li><b>Emergency messages bypass all AI processing</b>: deterministic rules return 112 guidance in about a millisecond.</li>
+  <li>Every answer sentence must carry a citation that is checked against the retrieved text; unsupported or unsafe sentences are revised or removed.</li>
+  <li>Runs on a laptop CPU (no GPU required); works with Gemini, any OpenAI-compatible free API, or <b>no LLM at all</b> (extractive mode).</li>
+</ul>
+<table>
+  <tr><th>Deliverable</th><th>Content</th></tr>
+  <tr><td>Backend</td><td>FastAPI service, 6 agents, LangGraph workflow, RAG, safety layer, monitoring, 7 endpoints</td></tr>
+  <tr><td>Frontend</td><td>Next.js 15 + React 19 + Tailwind 4 chat UI with live agent progress, citations and emergency UI</td></tr>
+  <tr><td>Dev UI</td><td>Streamlit app (chat, document upload, agent trace)</td></tr>
+  <tr><td>Tooling</td><td>Ingestion CLI, sample downloader, RAG evaluation, resource benchmark, health check</td></tr>
+  <tr><td>Ops</td><td>Multi-stage Dockerfiles, docker-compose, Render blueprint, Vercel config, deployment guide</td></tr>
+  <tr><td>Tests</td><td>{{TEST_COUNT}} pytest tests (unit, integration, workflow, API) with mocked LLM — no API key needed</td></tr>
+</table>
+
+<h2>2. Objectives and scope</h2>
+<div class="grid2">
+<div>
+<h3>In scope</h3>
+<ul>
+  <li>Intent classification and safety triage of every message</li>
+  <li>Deterministic emergency detection and escalation (112)</li>
+  <li>Semantic retrieval from a curated PDF knowledge base</li>
+  <li>Plain-language, cited answers</li>
+  <li>Grounding / citation / contradiction / safety validation</li>
+  <li>Clear "not in knowledge base" responses instead of guesses</li>
+  <li>Document upload, update, de-duplication and deletion</li>
+  <li>CPU/RAM/latency measurement</li>
+</ul>
+</div>
+<div>
+<h3>Out of scope (by design)</h3>
+<ul>
+  <li>Diagnosis of a user's condition</li>
+  <li>Prescriptions, medicine choice, doses, drug interactions</li>
+  <li>Real-time doctor consultation or triage by clinicians</li>
+  <li>Storage of user health records or conversations on the server</li>
+  <li>Clinical certification — passing tests does not prove clinical safety</li>
+</ul>
+</div>
+</div>
+<h3>Success criteria</h3>
+<table>
+  <tr><th>Criterion</th><th>How it is checked</th></tr>
+  <tr><td>Emergencies never reach the LLM</td><td><code>test_emergency_bypasses_llm_and_retrieval</code> asserts zero LLM calls</td></tr>
+  <tr><td>Answers are grounded and cited</td><td>Validation agent + <code>evaluate_rag.py</code> grounding and citation metrics</td></tr>
+  <tr><td>No dosing / prescribing / diagnosing</td><td>Triage refusals + output guard tests</td></tr>
+  <tr><td>Honest abstention</td><td>Out-of-corpus questions return <code>no_information</code> (abstention rate)</td></tr>
+  <tr><td>Runs on a CPU laptop</td><td><code>benchmark_resources.py</code> report (section 10)</td></tr>
+</table>
+
+<h2>3. Technology stack</h2>
+<table>
+  <tr><th>Layer</th><th>Technology (pinned version)</th><th>Role</th></tr>
+  <tr><td>Language</td><td>Python 3.11</td><td>Backend, agents, scripts</td></tr>
+  <tr><td>Orchestration</td><td>LangGraph 1.2.24</td><td>Typed state graph, conditional routing, bounded loop</td></tr>
+  <tr><td>LLM integration</td><td>LangChain core 1.8.5, langchain-google-genai 4.5.3, langchain-openai 1.8.5</td><td>Structured output (Pydantic) from Gemini or OpenAI-compatible APIs</td></tr>
+  <tr><td>LLM</td><td>Gemini Flash (configurable, default <code>gemini-2.5-flash</code>)</td><td>Research planning and answer drafting</td></tr>
+  <tr><td>Embeddings</td><td>sentence-transformers 6.3.0 · all-MiniLM-L6-v2 (384-d)</td><td>Document and query vectors, CPU friendly</td></tr>
+  <tr><td>Text splitting</td><td>langchain-text-splitters 1.2.0</td><td>Recursive character chunking</td></tr>
+  <tr><td>Vector DB</td><td>ChromaDB 1.5.9 (persistent, cosine)</td><td>Chunk storage and similarity search</td></tr>
+  <tr><td>PDF</td><td>pypdf 7.2.0</td><td>Page-wise text extraction</td></tr>
+  <tr><td>API</td><td>FastAPI 0.165.0, Uvicorn 0.55.0, Pydantic 2.14.4</td><td>REST + NDJSON streaming, validation, Swagger UI</td></tr>
+  <tr><td>Config</td><td>pydantic-settings 2.16.3, python-dotenv 1.2.4</td><td>Typed env configuration</td></tr>
+  <tr><td>Monitoring</td><td>psutil 7.2.2</td><td>CPU, RSS, peak memory, latency percentiles</td></tr>
+  <tr><td>Frontend</td><td>Next.js 15.5.29, React 19.1.0, Tailwind CSS 4.3.5, TypeScript 5.9.3</td><td>Production chat UI</td></tr>
+  <tr><td>Dev UI</td><td>Streamlit 1.67.0</td><td>Developer console</td></tr>
+  <tr><td>Testing</td><td>pytest 9.2.0, HTTPX 0.29.0 (FastAPI TestClient)</td><td>Unit / integration / API tests</td></tr>
+  <tr><td>Containers</td><td>Docker multi-stage, Docker Compose</td><td>Backend and frontend images</td></tr>
+  <tr><td>Hosting</td><td>Vercel (frontend), Docker host with persistent disk (backend)</td><td>Deployment</td></tr>
+</table>
+<p class="note">Versions were resolved together in a clean Python 3.11 environment and also resolved for <code>linux/x86_64</code> with the CPU-only PyTorch index (no CUDA wheels).</p>
+
+<h2>4. High-level architecture</h2>
+<div class="figure"><pre class="mermaid">{{DIAGRAM:01_system_architecture}}</pre><div class="caption">Figure 1 – Overall system architecture</div></div>
+<ul>
+  <li><b>Presentation:</b> Next.js UI (Vercel) and optional Streamlit UI call the same REST API.</li>
+  <li><b>Application:</b> FastAPI exposes chat, streaming, documents, health and metrics; a <code>Container</code> builds every long-lived object once per process.</li>
+  <li><b>Intelligence:</b> LangGraph workflow with six agents; LLM access goes through a small <code>LLMClient</code> protocol (swap providers or mock in tests).</li>
+  <li><b>Knowledge:</b> ChromaDB (infrastructure, not an agent) + cached Sentence-Transformers model.</li>
+  <li><b>Safety:</b> pure-Python rule modules used by triage, ingestion (injection stripping) and validation (output guard).</li>
+</ul>
+
+<h2>5. Multi-agent architecture</h2>
+<div class="figure"><pre class="mermaid">{{DIAGRAM:02_multi_agent_workflow}}</pre><div class="caption">Figure 2 – Multi-agent workflow (LangGraph nodes and routing)</div></div>
+<h3>Design decisions</h3>
+<ul>
+  <li><b>Supervisor owns routing</b> – all routing functions are deterministic and unit-tested; no agent-to-agent chatter.</li>
+  <li><b>Single bounded loop</b> – Validation → Analysis at most <code>MAX_VALIDATION_RETRIES</code> times (default 1); a LangGraph recursion limit is also set.</li>
+  <li><b>Typed shared state</b> (<code>WorkflowState</code> TypedDict) with reducers: <code>errors</code> and <code>trace</code> append, <code>agent_outputs</code> merges.</li>
+  <li><b>Failure containment</b> – every node is wrapped by <code>traced()</code>: timing is recorded, exceptions become state errors; critical nodes end in a safe error response.</li>
+  <li><b>Graceful degradation</b> – if the LLM fails, research falls back to rules and analysis to extractive answers.</li>
+</ul>
+<table>
+  <tr><th>State field</th><th>Written by</th><th>Purpose</th></tr>
+  <tr><td><code>user_query</code></td><td>API / Supervisor</td><td>Normalised question (length-capped)</td></tr>
+  <tr><td><code>intent</code>, <code>safety</code></td><td>Triage</td><td>Intent class, safety level, categories, notices</td></tr>
+  <tr><td><code>research_plan</code></td><td>Research</td><td>Topics, search queries, information needed</td></tr>
+  <tr><td><code>retrieved_documents</code>, <code>source_references</code></td><td>Retrieval</td><td>Chunks with scores and numbered citations</td></tr>
+  <tr><td><code>draft_answer</code>, <code>revision_count</code></td><td>Analysis</td><td>Cited draft, method (llm / extractive)</td></tr>
+  <tr><td><code>validation</code></td><td>Validation</td><td>Verdict, grounding score, findings, cleaned answer</td></tr>
+  <tr><td><code>final_answer</code>, <code>response_type</code></td><td>Supervisor</td><td>What the user sees</td></tr>
+  <tr><td><code>agent_outputs</code>, <code>errors</code>, <code>trace</code></td><td>All nodes</td><td>Per-agent summaries, contained errors, timings</td></tr>
+</table>
+
+<h2>6. Responsibilities of each agent</h2>
+<table>
+  <tr><th style="width:18%">Agent</th><th style="width:42%">Responsibilities</th><th>Implementation notes</th></tr>
+  <tr><td><b>1. Supervisor</b><br><code>agents/supervisor.py</code></td><td>Intake &amp; validation; all routing decisions; emergency / direct responses; final assembly with notices and cited sources only</td><td>Deterministic; filters sources to those actually cited; adds extractive-mode note</td></tr>
+  <tr><td><b>2. Triage &amp; Safety</b><br><code>agents/triage.py</code></td><td>Emergency detection (first, short-circuits); prompt-injection, medication-request, greeting, out-of-scope and diagnosis-request detection; urgent notices</td><td>No LLM. Intents: emergency, medical_information, diagnosis_request, medication_request, prompt_injection, greeting, out_of_scope</td></tr>
+  <tr><td><b>3. Medical Research</b><br><code>agents/research.py</code></td><td>Decides what information is needed; produces 1–3 focused search queries and topics</td><td>LLM structured output (<code>ResearchPlan</code>); original query always kept; rule-based fallback</td></tr>
+  <tr><td><b>4. Knowledge Retrieval</b><br><code>agents/retrieval.py</code></td><td>Runs multi-query semantic search, applies threshold, de-duplicates, builds citation records; reports missing information</td><td>Uses <code>KnowledgeBaseSearch</code> tool (also exposed as a LangChain tool)</td></tr>
+  <tr><td><b>5. Medical Analysis</b><br><code>agents/analysis.py</code></td><td>Organises facts into a simple, cited explanation; no diagnosis, prescriptions or invented facts; honours revision feedback</td><td>Sources passed in <code>&lt;source&gt;</code> tags marked as data; extractive fallback selects verbatim sentences</td></tr>
+  <tr><td><b>6. Response Validation</b><br><code>agents/validation.py</code></td><td>Citation validity, claim support, contradiction heuristic, unsafe content; verdict pass / revise / filter / block</td><td>Deterministic lexical grounding; optional LLM fact-check (<code>VALIDATION_USE_LLM</code>)</td></tr>
+</table>
+<h3>Validation rules</h3>
+<ul>
+  <li>Each factual sentence (≥3 content words, not a "consult your doctor" style line) must cite ≥1 valid source.</li>
+  <li><b>Support score</b> = share of the sentence's stemmed content words present in the cited chunk(s); below <code>GROUNDING_THRESHOLD</code> (0.5) → unsupported.</li>
+  <li><b>Contradiction heuristic</b>: closest source sentence (≥75% overlap) with opposite negation polarity.</li>
+  <li><b>Output guard</b>: dose + medication context, prescriptive phrasing, diagnostic phrasing → sentence removed.</li>
+  <li>Revise if unsupported ratio &gt; <code>MAX_UNSUPPORTED_RATIO</code>, invalid citations or contradictions, and retries remain; otherwise filter; block if nothing cited remains.</li>
+</ul>
+
+<h2>7. Complete workflow</h2>
+<ol>
+  <li>Browser sends <code>POST /api/chat/stream</code> with <code>{"message": "..."}</code>; Pydantic validates (non-blank, ≤ <code>MAX_QUERY_CHARS</code>).</li>
+  <li>A bounded semaphore admits the request (<code>MAX_CONCURRENT_REQUESTS</code>, else HTTP 503).</li>
+  <li><b>Supervisor intake</b> normalises whitespace and initialises counters.</li>
+  <li><b>Triage</b> runs deterministic rules → emergency? → immediate guidance and END.</li>
+  <li>Refusal / greeting / out-of-scope intents → direct response and END.</li>
+  <li><b>Research</b> plans search queries (LLM or rules).</li>
+  <li><b>Retrieval</b> embeds queries, searches ChromaDB, applies the similarity threshold. No chunks → "not in knowledge base".</li>
+  <li><b>Analysis</b> drafts a cited answer (LLM or extractive).</li>
+  <li><b>Validation</b> checks the draft; at most one revision loop.</li>
+  <li><b>Supervisor finalize</b> adds safety notices, keeps only cited sources.</li>
+  <li>API streams one NDJSON event per completed agent, then the final <code>ChatResponse</code> (answer, safety, sources, validation, agent trace, disclaimer, timings).</li>
+</ol>
+<pre><code>{"type":"start","request_id":"a0539a8d35bd"}
+{"type":"agent","node":"triage","label":"Triage &amp; Safety Agent","status":"completed","duration_ms":0.07}
+{"type":"agent","node":"retrieval","label":"Knowledge Retrieval Agent","status":"completed","duration_ms":6.3}
+...
+{"type":"result","response":{"response_type":"answer","answer":"... [1].","sources":[...],"validation":{...}}}</code></pre>
+<h3>Emergency workflow</h3>
+<div class="figure"><pre class="mermaid">{{DIAGRAM:04_emergency_workflow}}</pre><div class="caption">Figure 3 – Deterministic emergency workflow</div></div>
+<ul>
+  <li>13 rule categories: cardiac, breathing, stroke, unconscious, severe bleeding, seizure, anaphylaxis, poisoning/overdose, self-harm, trauma, choking, severe neurological pain, pregnancy.</li>
+  <li>Recall is favoured over precision: a false positive costs one safety message; a false negative could cost much more.</li>
+  <li>Self-harm always escalates and adds the Tele-MANAS helpline (14416).</li>
+</ul>
+
+<h2>8. RAG architecture</h2>
+<div class="figure"><pre class="mermaid">{{DIAGRAM:03_rag_workflow}}</pre><div class="caption">Figure 4 – Retrieval-augmented generation workflow</div></div>
+<table>
+  <tr><th>Concern</th><th>Implementation</th></tr>
+  <tr><td>Embedding model</td><td><code>all-MiniLM-L6-v2</code>, L2-normalised vectors, loaded once (<code>lru_cache</code>), thread-safe inference lock</td></tr>
+  <tr><td>Similarity</td><td>Chroma collection with <code>hnsw:space = cosine</code>; score = 1 − distance</td></tr>
+  <tr><td>Relevance threshold</td><td><code>RETRIEVAL_MIN_SCORE</code> (default 0.35) – below it the chunk is discarded</td></tr>
+  <tr><td>Top-k</td><td><code>RETRIEVAL_TOP_K</code> (default 4) after merging all research queries</td></tr>
+  <tr><td>Query cache</td><td>LRU (256) of query embeddings – repeated questions skip the model</td></tr>
+  <tr><td>Citations</td><td>Numbered [1..k]; title, publisher, page, URL, score, excerpt; only cited sources returned</td></tr>
+  <tr><td>Missing information</td><td>No chunk above threshold, or analysis reports insufficient information, or validation blocks → explicit no-information answer</td></tr>
+  <tr><td>Prompt-injection defence</td><td>Injected sentences stripped at ingestion; context wrapped in <code>&lt;source&gt;</code> tags declared as data; user-side injection refused by triage</td></tr>
+</table>
+
+<h2>9. Data ingestion workflow</h2>
+<div class="figure"><pre class="mermaid">{{DIAGRAM:05_document_ingestion}}</pre><div class="caption">Figure 5 – Document ingestion pipeline</div></div>
+<ul>
+  <li><b>Identity:</b> <code>document_id</code> = first 16 hex chars of SHA-256 of the file bytes → exact duplicates are detected even under a different name.</li>
+  <li><b>Updates:</b> a new version with the same file name is stored first, then the old version is deleted (no window without data).</li>
+  <li><b>Robustness:</b> missing <code>%PDF</code> header, unparsable or encrypted files → <code>failed</code>; no extractable text → <code>empty</code>; any error mid-way rolls back partial chunks.</li>
+  <li><b>Metadata</b> per chunk: document id, content hash, source, title, publisher, URL, licence, page, chunk index, total pages, ingested-at.</li>
+  <li><b>Manifest:</b> <code>data/medical_documents/sources.json</code> supplies verified title/publisher/URL/licence — citations are never invented.</li>
+</ul>
+<pre><code>python scripts/download_sample_documents.py      # CDC / NIH public-domain PDFs
+python scripts/ingest_documents.py                # ingest DOCUMENTS_DIR
+python scripts/ingest_documents.py --list | --delete &lt;id&gt; | --reset
+curl -F "files=@guide.pdf" http://localhost:8000/api/documents/ingest</code></pre>
+<table>
+  <tr><th>Sample document</th><th>Publisher</th><th>Pages</th><th>Licence</th></tr>
+  <tr><td>Your Guide to Lowering Your Blood Pressure with DASH</td><td>NHLBI / NIH</td><td>64</td><td>U.S. Government work (public domain)</td></tr>
+  <tr><td>National Diabetes Fact Sheet, 2011</td><td>CDC</td><td>12</td><td>U.S. Government work (public domain)</td></tr>
+  <tr><td>Treating Influenza (Flu)</td><td>CDC</td><td>2</td><td>U.S. Government work (public domain)</td></tr>
+</table>
+<p class="note">The sample documents are dated demonstration material (e.g. 2011 statistics). They are downloaded from official URLs and not bundled in the ZIP. Replace them with current publications for any real use.</p>
+
+<h2>10. CPU and RAM optimization</h2>
+<table>
+  <tr><th>Technique</th><th>Where</th><th>Effect</th></tr>
+  <tr><td>Single cached embedding model per process</td><td><code>rag/embeddings.py</code> (<code>lru_cache</code>)</td><td>Model loaded once; ingestion and retrieval share it</td></tr>
+  <tr><td>Lazy model load</td><td>Embedder property</td><td>Duplicate-only ingestion runs never load the model</td></tr>
+  <tr><td>Query-embedding LRU cache</td><td>Embedder</td><td>Repeated queries cost no model inference</td></tr>
+  <tr><td>Page-batched PDF processing</td><td><code>PDF_PAGE_BATCH_SIZE</code></td><td>Bounded memory for large PDFs; batches freed and <code>gc.collect()</code> after each file</td></tr>
+  <tr><td>Hash-based de-duplication</td><td>Ingestion</td><td>No repeated embedding of identical files</td></tr>
+  <tr><td>Configurable batch size / threads / device</td><td><code>EMBEDDING_BATCH_SIZE</code>, <code>EMBEDDING_NUM_THREADS</code>, <code>EMBEDDING_DEVICE</code></td><td>Tune CPU use; <code>auto</code> uses CUDA only if present, CPU otherwise</td></tr>
+  <tr><td>Controlled concurrency</td><td>Bounded semaphore + ingestion lock</td><td>No CPU oversubscription; ingestion serialised</td></tr>
+  <tr><td>Sequential agents</td><td>LangGraph</td><td>No parallel LLM fan-out; 2 LLM calls per normal question (research + analysis)</td></tr>
+  <tr><td>One Uvicorn worker</td><td>Dockerfile</td><td>One model copy in RAM; scale horizontally instead</td></tr>
+  <tr><td>CPU-only PyTorch in Docker</td><td>Dockerfile</td><td>Avoids ~2 GB CUDA libraries</td></tr>
+</table>
+<h3>Measured results</h3>
+<p>{{BENCH_CONTEXT}}</p>
+{{BENCH_TABLE}}
+<p class="note">Numbers are single-run measurements on the machine described above in extractive mode (no LLM calls). With Gemini enabled, end-to-end latency is dominated by the two LLM calls and network, which were not measured because no API key was available in the build environment. Ingestion RSS includes pypdf parsing of a 64-page PDF.</p>
+
+<h2>11. Project folder structure</h2>
+<pre><code>AI_Healthcare_Agent/
+├── backend/
+│   ├── app/
+│   │   ├── main.py              FastAPI app factory, CORS, error handlers
+│   │   ├── container.py         builds services once; chat + streaming orchestration
+│   │   ├── agents/              supervisor, triage, research, retrieval, analysis, validation, llm
+│   │   ├── graph/workflow.py    LangGraph StateGraph, tracing wrapper, routing
+│   │   ├── rag/                 pdf_loader, embeddings, vector_store, ingestion
+│   │   ├── tools/               KnowledgeBaseSearch (+ LangChain tool)
+│   │   ├── safety/              emergency rules, guardrails, fixed messages
+│   │   ├── api/routes.py        endpoints
+│   │   ├── config/settings.py   pydantic-settings
+│   │   ├── models/              API/LLM schemas, WorkflowState
+│   │   └── utils/               logging (redaction), monitoring (psutil), text
+│   ├── tests/                   test_safety, test_rag, test_agents, test_workflow, test_api
+│   ├── requirements.txt  Dockerfile  pytest.ini
+├── frontend/                    Next.js app/, components/, lib/, public/, Dockerfile, vercel.json
+├── development_ui/streamlit_app.py
+├── data/medical_documents/sources.json   data/processed/ (reports)
+├── scripts/                     ingest_documents, download_sample_documents, evaluate_rag,
+│                                benchmark_resources, health_check, eval_dataset.json
+├── deployment/                  docker-compose.yml, render.yaml, deployment_guide.md
+├── docs/                        PROJECT_DOCUMENTATION.pdf, architecture_diagrams/*.mmd|svg, source/
+├── .env.example  .gitignore  README.md  requirements-dev.txt</code></pre>
+<p>Deviation from the requested layout: <code>vercel.json</code> lives in <code>frontend/</code> because Vercel reads it from the project's root directory; <code>render.yaml</code> was added for the backend.</p>
+
+<h2>12. Installation and setup</h2>
+<h3>Prerequisites</h3>
+<ul><li>Python 3.11, Node.js 20+, ~2 GB free RAM, internet for the first model download (~90 MB).</li><li>Optional: Gemini API key (Google AI Studio) or any OpenAI-compatible endpoint.</li></ul>
+<pre><code># Backend
+python3.11 -m venv .venv &amp;&amp; source .venv/bin/activate
+pip install -r requirements-dev.txt
+cp .env.example .env            # GOOGLE_API_KEY=...  or  LLM_PROVIDER=extractive
+python scripts/download_sample_documents.py
+python scripts/ingest_documents.py
+cd backend &amp;&amp; uvicorn app.main:app --reload --port 8000     # Swagger: /docs
+
+# Frontend (second terminal)
+cd frontend &amp;&amp; cp .env.example .env.local &amp;&amp; npm install &amp;&amp; npm run dev   # :3000
+
+# Optional developer UI
+streamlit run development_ui/streamlit_app.py</code></pre>
+<h3>LLM provider options</h3>
+<table>
+  <tr><th>LLM_PROVIDER</th><th>Needs</th><th>Behaviour</th></tr>
+  <tr><td><code>gemini</code></td><td><code>GOOGLE_API_KEY</code>, <code>GEMINI_MODEL</code></td><td>LLM research planning + generated, cited answers</td></tr>
+  <tr><td><code>openai_compatible</code></td><td><code>OPENAI_COMPATIBLE_BASE_URL</code>, <code>_MODEL</code>, optional <code>_API_KEY</code></td><td>Same, via Groq / OpenRouter / Ollama / other compatible APIs</td></tr>
+  <tr><td><code>extractive</code></td><td>nothing</td><td>No LLM; answers are verbatim, cited source sentences</td></tr>
+</table>
+<p>If a key is missing the backend logs a warning and runs in extractive mode (<code>/health</code> reports it).</p>
+
+<h2>13. API endpoints</h2>
+<table>
+  <tr><th>Method &amp; path</th><th>Request</th><th>Response / status codes</th></tr>
+  <tr><td><code>GET /health</code></td><td>–</td><td>200: status, version, LLM mode, embedding device, chunk count, CPU/RAM</td></tr>
+  <tr><td><code>POST /api/chat</code></td><td><code>{"message": str, "conversation_id"?: str}</code></td><td>200 <code>ChatResponse</code>; 422 invalid/too long (input not echoed); 503 busy</td></tr>
+  <tr><td><code>POST /api/chat/stream</code></td><td>same</td><td>200 NDJSON: start → agent events → result (or error event)</td></tr>
+  <tr><td><code>GET /api/documents</code></td><td>–</td><td>200: documents (id, title, publisher, URL, pages, chunks), totals</td></tr>
+  <tr><td><code>POST /api/documents/ingest</code></td><td>multipart <code>files</code> and/or <code>?from_directory=true</code></td><td>200 per-file status (ingested / updated / duplicate / empty / failed); 400 no input; 401 bad admin token</td></tr>
+  <tr><td><code>DELETE /api/documents/{id}</code></td><td>–</td><td>200 deleted chunk count; 404 unknown; 422 malformed id; 401 bad admin token</td></tr>
+  <tr><td><code>GET /api/metrics</code></td><td>–</td><td>200: per-agent and chat latency p50/p95/max, resources</td></tr>
+</table>
+<h3>ChatResponse (abridged)</h3>
+<pre><code>{
+  "request_id": "3f2c9a1b7d10", "response_type": "answer", "intent": "medical_information",
+  "answer": "Here is what the trusted sources say: ... [1].",
+  "safety": {"is_emergency": false, "level": "routine", "categories": [], "notices": []},
+  "sources": [{"id": 1, "title": "Your Guide to Lowering Your Blood Pressure with DASH",
+               "publisher": "National Heart, Lung, and Blood Institute (NIH)", "page": 7,
+               "score": 0.61, "url": "https://www.nhlbi.nih.gov/...", "excerpt": "..."}],
+  "validation": {"status": "passed", "grounding_score": 1.0, "unsupported_claims": [], "revisions": 0},
+  "agent_trace": [{"agent": "Triage &amp; Safety Agent", "status": "completed", "duration_ms": 0.07}, ...],
+  "disclaimer": "...", "total_ms": 9.3, "errors": []
+}</code></pre>
+<p><code>response_type</code> ∈ answer · emergency · refusal · no_information · out_of_scope · greeting · error.</p>
+
+<h2>14. Testing and evaluation</h2>
+<h3>Automated tests (pytest)</h3>
+<table>
+  <tr><th>File</th><th>Covers</th></tr>
+  <tr><td><code>test_safety.py</code></td><td>12 emergency categories, urgent vs emergency, negation, self-harm, medication/diagnosis/injection detection, document sanitisation, output guard, greetings</td></tr>
+  <tr><td><code>test_rag.py</code></td><td>Text cleaning, non-PDF / corrupted / empty PDFs, metadata, duplicate detection, update, deletion, manifest, threshold, multi-query de-dup, LangChain tool, device selection, (optional) real embedding model</td></tr>
+  <tr><td><code>test_agents.py</code></td><td>Each agent independently with mocked LLM: triage intents, research LLM/fallback, retrieval references and empty results, analysis LLM/extractive/fallback, validation pass / unsupported / invalid citation / dosage / contradiction / block / LLM review, supervisor routing &amp; finalize, missing API key</td></tr>
+  <tr><td><code>test_workflow.py</code></td><td>Full LangGraph runs: emergency bypass (0 LLM calls), full RAG path, bounded revision loop, successful revision, no documents, extractive mode, refusals, diagnosis notice, node failure → error response, streaming events</td></tr>
+  <tr><td><code>test_api.py</code></td><td>Health, chat, emergency, invalid inputs, too long, streaming, document lifecycle, non-PDF upload, admin token, 503 when busy, metrics</td></tr>
+</table>
+<pre><code>cd backend &amp;&amp; pytest                          # {{TEST_RESULT}}
+RUN_MODEL_TESTS=1 pytest -k real_sentence     # loads the real embedding model</code></pre>
+<ul><li>LLM responses are mocked (<code>FakeLLM</code>) and embeddings use a deterministic hashing embedder → no API key, network or GPU needed.</li><li>Tiny PDFs are generated in-test; no copyrighted content is used.</li></ul>
+<h3>RAG &amp; safety evaluation (<code>scripts/evaluate_rag.py</code>)</h3>
+{{EVAL_TABLE}}
+<p class="note"><b>How to read these numbers.</b> They come from extractive mode, where answers are verbatim source sentences, so grounding and citation scores are 1.0 by construction; they will be lower and more informative with an LLM. The 12-question retrieval set and 15-case emergency set are small and were written by the developer alongside the rules, so they show the system works as designed, not real-world accuracy. Re-run with <code>--provider gemini</code> and a larger, independently written set before drawing conclusions. None of this establishes clinical safety.</p>
+
+<h2>15. Docker architecture</h2>
+<table>
+  <tr><th>Image</th><th>Stages</th><th>Hardening / size measures</th></tr>
+  <tr><td>Backend <code>backend/Dockerfile</code></td><td><b>builder</b>: venv, CPU-only torch, pinned requirements, pre-download embedding model → <b>runtime</b>: python:3.11-slim + venv + model cache + app code</td><td>Non-root <code>app</code> user; no compilers; <code>HF_HUB_OFFLINE=1</code>; <code>/data</code> volume for ChromaDB; HEALTHCHECK on <code>/health</code>; honours <code>$PORT</code>; one worker</td></tr>
+  <tr><td>Frontend <code>frontend/Dockerfile</code></td><td><b>deps</b> (npm ci) → <b>builder</b> (next build, standalone) → <b>runtime</b> node:20-alpine</td><td>Non-root user; only <code>.next/standalone</code>, static assets and <code>public/</code> copied; HEALTHCHECK</td></tr>
+</table>
+<pre><code>cd deployment &amp;&amp; docker compose up --build -d
+curl -X POST "http://localhost:8000/api/documents/ingest?from_directory=true"</code></pre>
+<ul>
+  <li>Compose mounts a named volume <code>chroma_data</code> at <code>/data/chroma</code> (persistent) and the PDFs read-only.</li>
+  <li>Resource limits: backend 2 CPU / 2 GB, frontend 1 CPU / 512 MB.</li>
+  <li>No API keys in images: <code>.env</code> is excluded by <code>.dockerignore</code> and passed at runtime via <code>env_file</code>.</li>
+</ul>
+<p class="note"><b>Verification status:</b> Docker is not installed in the environment where this project was built, so the images and the Compose stack were <b>not built or run</b>. The dependency set was resolved for linux/x86_64 with the CPU PyTorch index, and the same application code was verified outside Docker.</p>
+
+<h2>16. Deployment architecture</h2>
+<div class="figure"><pre class="mermaid">{{DIAGRAM:06_deployment_architecture}}</pre><div class="caption">Figure 6 – Deployment architecture</div></div>
+<table>
+  <tr><th>Component</th><th>Platform</th><th>Key settings</th></tr>
+  <tr><td>Frontend</td><td>Vercel</td><td>Root directory <code>frontend</code>; env <code>NEXT_PUBLIC_API_BASE_URL</code></td></tr>
+  <tr><td>Backend</td><td>Render (blueprint provided), Railway, Fly.io or a VM</td><td>Build <code>backend/Dockerfile</code>; health check <code>/health</code>; ≥1.5 GB RAM recommended</td></tr>
+  <tr><td>Vector store</td><td>Persistent disk at <code>/data</code></td><td>ChromaDB in <code>/data/chroma</code> survives restarts and deploys</td></tr>
+  <tr><td>Secrets</td><td>Platform environment variables</td><td><code>GOOGLE_API_KEY</code>, <code>DOCUMENTS_ADMIN_TOKEN</code>, <code>CORS_ORIGINS</code></td></tr>
+</table>
+<h3>Vercel container-runtime evaluation</h3>
+<ul>
+  <li>Vercel Python Functions have a 250 MB uncompressed bundle limit; PyTorch + sentence-transformers + ChromaDB exceed it.</li>
+  <li>Vercel's container runtime for Services can run Docker images, but its documentation does not describe a persistent volume, so an embedded ChromaDB would lose data. Using it would require an external vector database (future work).</li>
+  <li>Decision: <b>frontend on Vercel, backend on a Docker host with a persistent disk.</b></li>
+</ul>
+<p>Step-by-step instructions: <code>deployment/deployment_guide.md</code>.</p>
+
+<h2>17. Environment configuration</h2>
+<table>
+  <tr><th>Variable</th><th>Default</th><th>Purpose</th></tr>
+  <tr><td><code>LLM_PROVIDER</code></td><td>gemini</td><td>gemini · openai_compatible · extractive</td></tr>
+  <tr><td><code>GOOGLE_API_KEY</code> / <code>GEMINI_MODEL</code></td><td>– / gemini-2.5-flash</td><td>Gemini credentials and model</td></tr>
+  <tr><td><code>OPENAI_COMPATIBLE_BASE_URL / _API_KEY / _MODEL</code></td><td>–</td><td>Any OpenAI-compatible API</td></tr>
+  <tr><td><code>LLM_TEMPERATURE / LLM_TIMEOUT_SECONDS / LLM_MAX_RETRIES</code></td><td>0.1 / 30 / 2</td><td>LLM call behaviour</td></tr>
+  <tr><td><code>RESEARCH_USE_LLM</code> / <code>VALIDATION_USE_LLM</code></td><td>true / false</td><td>LLM use per agent (cost control)</td></tr>
+  <tr><td><code>EMBEDDING_MODEL_NAME</code></td><td>all-MiniLM-L6-v2</td><td>Sentence-Transformers model</td></tr>
+  <tr><td><code>EMBEDDING_DEVICE / _BATCH_SIZE / _NUM_THREADS</code></td><td>auto / 32 / 0</td><td>Device, batch size, torch CPU threads</td></tr>
+  <tr><td><code>CHUNK_SIZE / CHUNK_OVERLAP</code></td><td>800 / 120</td><td>Chunking</td></tr>
+  <tr><td><code>RETRIEVAL_TOP_K / RETRIEVAL_MIN_SCORE</code></td><td>4 / 0.35</td><td>Retrieval breadth and relevance threshold</td></tr>
+  <tr><td><code>PDF_PAGE_BATCH_SIZE / MAX_UPLOAD_MB</code></td><td>20 / 25</td><td>Ingestion memory bound, upload limit</td></tr>
+  <tr><td><code>CHROMA_PERSIST_DIR / DOCUMENTS_DIR</code></td><td>data/chroma / data/medical_documents</td><td>Storage paths</td></tr>
+  <tr><td><code>MAX_WORKERS / MAX_CONCURRENT_REQUESTS</code></td><td>2 / 4</td><td>Concurrency limits</td></tr>
+  <tr><td><code>MAX_QUERY_CHARS</code></td><td>1000</td><td>Input length limit</td></tr>
+  <tr><td><code>MAX_VALIDATION_RETRIES / GROUNDING_THRESHOLD / MAX_UNSUPPORTED_RATIO</code></td><td>1 / 0.5 / 0.2</td><td>Validation strictness</td></tr>
+  <tr><td><code>CORS_ORIGINS</code></td><td>localhost:3000</td><td>Allowed frontend origins</td></tr>
+  <tr><td><code>DOCUMENTS_ADMIN_TOKEN</code></td><td>unset</td><td>Protects ingest/delete when set</td></tr>
+  <tr><td><code>NEXT_PUBLIC_API_BASE_URL</code> (frontend)</td><td>http://localhost:8000</td><td>Backend URL used by the browser</td></tr>
+</table>
+<h3>Privacy-conscious logging</h3>
+<ul>
+  <li>Queries and answers are never logged; logs carry a request id and <code>sha256:… len=N</code> fingerprint.</li>
+  <li>A redaction filter masks e-mails, phone numbers and long digit sequences in any log line.</li>
+  <li>422 validation errors do not echo user input; the frontend keeps history in <code>sessionStorage</code> only.</li>
+</ul>
+
+<h2>18. Known limitations</h2>
+<ul>
+  <li><b>Emergency rules are English, keyword-based</b>: misspellings, other languages (Hindi, Marathi…) and indirect phrasing can be missed; some informational questions will trigger emergency guidance (deliberate bias to recall).</li>
+  <li><b>Lexical grounding</b>: the deterministic validator checks word overlap, not meaning; paraphrased errors with matching vocabulary can pass. The optional LLM validator helps but is itself fallible.</li>
+  <li><b>Contradiction detection</b> is a negation-polarity heuristic only.</li>
+  <li><b>Sample corpus</b> is small and dated (3 documents); answers are only as current as the documents.</li>
+  <li><b>Scanned PDFs</b> (images) produce no text — no OCR.</li>
+  <li><b>Chunking is per page</b>; facts spanning a page break may be split.</li>
+  <li><b>No conversation memory</b>: each message is answered independently.</li>
+  <li><b>Gemini path not exercised live</b>: no API key was available during the build, so LLM behaviour was tested with mocked responses; real-model quality, latency and rate limits are unmeasured.</li>
+  <li><b>Docker images, Compose stack and cloud deployments were not built/run</b> in the build environment (Docker unavailable).</li>
+  <li>Single-process design: horizontal scaling requires a shared/remote vector store.</li>
+  <li>Evaluation sets are small and developer-written; metrics are not evidence of clinical safety.</li>
+</ul>
+
+<h2>19. Future improvements</h2>
+<ul>
+  <li>Multilingual emergency detection (Hindi and regional languages) and a clinician-reviewed rule set.</li>
+  <li>NLI / cross-encoder based claim verification and re-ranking of retrieved chunks.</li>
+  <li>OCR (e.g. Tesseract) for scanned PDFs; layout-aware chunking across pages.</li>
+  <li>External vector store (Chroma server / pgvector) to enable horizontal scaling and serverless/container hosting.</li>
+  <li>Conversation memory with explicit, privacy-preserving retention controls.</li>
+  <li>Larger, independently written evaluation set with LLM-as-judge plus human review; CI pipeline running tests and evaluation.</li>
+  <li>Authentication, rate limiting per user, audit trail for document changes.</li>
+  <li>Curated, regularly refreshed corpus from WHO, CDC, NIH and Indian MoHFW with licence tracking.</li>
+</ul>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
+<script>
+  mermaid.initialize({ startOnLoad: false, theme: "neutral", themeVariables: { fontSize: "17px", fontFamily: "Helvetica, Arial, sans-serif" }, flowchart: { htmlLabels: true, wrappingWidth: 360, curve: "basis", useMaxWidth: true }, securityLevel: "loose" });
+  mermaid.run({ querySelector: ".mermaid" }).then(() => { document.body.setAttribute("data-rendered", "1"); });
+</script>
+</body>
+</html>

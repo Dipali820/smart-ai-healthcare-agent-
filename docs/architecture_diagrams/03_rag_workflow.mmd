@@ -1,0 +1,11 @@
+flowchart TD
+    Q["User question"] --> P["Research Agent<br/>1–4 search queries"]
+    P --> QE["Embed each query<br/>(LRU cache)"]
+    QE --> SS["ChromaDB cosine search<br/>top-k per query"]
+    SS --> TH{"similarity ≥<br/>RETRIEVAL_MIN_SCORE?"}
+    TH -- "no chunk passes" --> NI["No-information response<br/>(no guessing)"]
+    TH -- "yes" --> M["Merge & de-duplicate<br/>best score per chunk, keep top-k"]
+    M --> C["Numbered sources [1..k]<br/>title · page · publisher · URL"]
+    C --> AN["Analysis Agent<br/>context wrapped in &lt;source&gt; tags"]
+    AN --> VA["Validation Agent<br/>grounding · citations · safety"]
+    VA --> OUT["Answer + cited sources"]

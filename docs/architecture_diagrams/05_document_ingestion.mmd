@@ -1,0 +1,13 @@
+flowchart TD
+    F["PDF (upload or directory)"] --> H["SHA-256 of file bytes"]
+    H --> DUP{"Hash already<br/>stored?"}
+    DUP -- "yes" --> R1["status = duplicate"]
+    DUP -- "no" --> O{"Valid PDF?<br/>%PDF header · parsable<br/>· not encrypted"}
+    O -- "no" --> R2["status = failed"]
+    O -- "yes" --> B["For each batch of pages (PDF_PAGE_BATCH_SIZE):<br/>1. clean text (NFKC, de-hyphenate, drop page numbers)<br/>2. strip prompt-injection sentences<br/>3. split into chunks (CHUNK_SIZE / CHUNK_OVERLAP)<br/>4. embed batch → upsert to ChromaDB with metadata"]
+    B --> Z{"Any chunks?"}
+    Z -- "no" --> R3["status = empty<br/>(scanned PDF?)"]
+    Z -- "yes" --> OLD{"Same file name<br/>stored before?"}
+    OLD -- "yes" --> DEL["Delete old version<br/>status = updated"]
+    OLD -- "no" --> R4["status = ingested"]
+    B -. "error" .-> RB["Roll back partial chunks<br/>status = failed"]

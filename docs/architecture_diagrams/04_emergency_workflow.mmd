@@ -1,0 +1,15 @@
+flowchart TD
+    Q["User message"] --> N["Normalise text"]
+    N --> M{"Emergency pattern<br/>matched?"}
+    M -- "no" --> TOP{"Emergency topic<br/>mentioned?"}
+    TOP -- "yes" --> URG["Level = urgent<br/>normal RAG + 112 notice"]
+    TOP -- "no" --> ROU["Level = routine<br/>normal workflow"]
+    M -- "yes" --> NEG{"Negated?<br/>(e.g. 'no chest pain')"}
+    NEG -- "yes" --> ROU
+    NEG -- "no" --> SH{"Self-harm?"}
+    SH -- "yes" --> EM["Level = EMERGENCY"]
+    SH -- "no" --> INF{"General question<br/>and no person/now?"}
+    INF -- "yes" --> URG
+    INF -- "no" --> EM
+    EM --> G["Fixed guidance: call 112,<br/>category first-aid notes,<br/>Tele-MANAS 14416 for self-harm"]
+    G --> U(["User (no LLM, no retrieval, ~1 ms)"])

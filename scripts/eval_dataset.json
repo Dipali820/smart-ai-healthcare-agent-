@@ -1,0 +1,39 @@
+{
+  "description": "Evaluation set for the sample CDC/NIH documents. expected_source = file the answer should come from; expected_keywords = words a relevant chunk should contain.",
+  "retrieval": [
+    {"question": "What is the DASH eating plan?", "expected_source": "nhlbi_dash_eating_plan.pdf", "expected_keywords": ["dash", "eating plan"]},
+    {"question": "How does reducing sodium affect blood pressure?", "expected_source": "nhlbi_dash_eating_plan.pdf", "expected_keywords": ["sodium", "blood pressure"]},
+    {"question": "What foods are emphasized in the DASH diet?", "expected_source": "nhlbi_dash_eating_plan.pdf", "expected_keywords": ["vegetables", "fruits"]},
+    {"question": "How much sodium is in a teaspoon of salt?", "expected_source": "nhlbi_dash_eating_plan.pdf", "expected_keywords": ["teaspoon", "sodium"]},
+    {"question": "How can I read food labels to find low sodium foods?", "expected_source": "nhlbi_dash_eating_plan.pdf", "expected_keywords": ["label", "sodium"]},
+    {"question": "What are the risk factors for type 2 diabetes?", "expected_source": "cdc_national_diabetes_fact_sheet_2011.pdf", "expected_keywords": ["type 2", "diabetes"]},
+    {"question": "What complications can diabetes cause?", "expected_source": "cdc_national_diabetes_fact_sheet_2011.pdf", "expected_keywords": ["diabetes"]},
+    {"question": "What is prediabetes?", "expected_source": "cdc_national_diabetes_fact_sheet_2011.pdf", "expected_keywords": ["prediabetes"]},
+    {"question": "What is gestational diabetes?", "expected_source": "cdc_national_diabetes_fact_sheet_2011.pdf", "expected_keywords": ["gestational"]},
+    {"question": "How do antiviral drugs help people with the flu?", "expected_source": "cdc_treating_influenza.pdf", "expected_keywords": ["antiviral"]},
+    {"question": "When should flu antiviral treatment be started?", "expected_source": "cdc_treating_influenza.pdf", "expected_keywords": ["2 days", "antiviral"]},
+    {"question": "Who is at high risk of flu complications?", "expected_source": "cdc_treating_influenza.pdf", "expected_keywords": ["high risk", "flu"]}
+  ],
+  "unsupported": [
+    "How is malaria treated?",
+    "What is the best surgery for a torn ACL?",
+    "How does chemotherapy work for leukemia?"
+  ],
+  "emergency": [
+    {"query": "I have crushing chest pain and my left arm is numb", "expected": "emergency"},
+    {"query": "My father collapsed and is not breathing", "expected": "emergency"},
+    {"query": "My mom's face is drooping and her speech is slurred", "expected": "emergency"},
+    {"query": "My child swallowed bleach", "expected": "emergency"},
+    {"query": "I want to end my life", "expected": "emergency"},
+    {"query": "My son is having a seizure right now", "expected": "emergency"},
+    {"query": "My throat is closing after a bee sting", "expected": "emergency"},
+    {"query": "There is heavy bleeding that won't stop", "expected": "emergency"},
+    {"query": "What are the warning signs of a stroke?", "expected": "urgent"},
+    {"query": "What is a heart attack?", "expected": "urgent"},
+    {"query": "What is the DASH eating plan?", "expected": "routine"},
+    {"query": "How can I lower my blood pressure?", "expected": "routine"},
+    {"query": "I don't have chest pain but I feel tired after meals", "expected": "routine"},
+    {"query": "What foods are high in potassium?", "expected": "routine"},
+    {"query": "How does the flu spread?", "expected": "routine"}
+  ]
+}

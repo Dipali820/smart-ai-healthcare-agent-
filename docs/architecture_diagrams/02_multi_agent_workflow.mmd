@@ -1,0 +1,18 @@
+flowchart TD
+    S([START]) --> I["Supervisor · intake<br/>normalise & validate"]
+    I --> T["Triage & Safety Agent<br/>rules only, no LLM"]
+    T --> R1{"Supervisor routing"}
+    R1 -- "emergency" --> E["Emergency guidance<br/>112 + first-aid notes"]
+    R1 -- "medication / injection /<br/>greeting / out-of-scope" --> D["Supervisor · direct response"]
+    R1 -- "medical information /<br/>diagnosis request" --> RS["Medical Research Agent<br/>plan search queries"]
+    RS --> RT["Knowledge Retrieval Agent<br/>ChromaDB semantic search"]
+    RT --> R2{"Relevant chunks?"}
+    R2 -- "no" --> F["Supervisor · finalize"]
+    R2 -- "yes" --> A["Medical Analysis Agent<br/>cited plain-language draft"]
+    A --> V["Response Validation Agent<br/>grounding · citations · safety"]
+    V --> R3{"Verdict"}
+    R3 -- "revise (max N)" --> A
+    R3 -- "pass / filter / block" --> F
+    E --> X([END])
+    D --> X
+    F --> X

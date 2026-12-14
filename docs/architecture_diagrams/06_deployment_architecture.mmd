@@ -1,0 +1,8 @@
+flowchart LR
+    B([Browser]) -- "HTTPS" --> V["Vercel<br/>Next.js frontend<br/>env: NEXT_PUBLIC_API_BASE_URL"]
+    B -- "HTTPS API calls (CORS)" --> R["Docker host (Render / Railway / Fly.io / VM)<br/>FastAPI container · non-root · /health"]
+    R --> VOL[("Persistent disk /data<br/>ChromaDB")]
+    R -- "HTTPS" --> GEM["Gemini API<br/>(or OpenAI-compatible)"]
+    SEC["Secrets in platform env vars<br/>GOOGLE_API_KEY · DOCUMENTS_ADMIN_TOKEN"] -.-> R
+    GH["GitHub repo"] -. "auto deploy" .-> V
+    GH -. "auto deploy" .-> R
